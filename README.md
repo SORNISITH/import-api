@@ -1,5 +1,7 @@
 # import-api: Lists from Excel, CSV and phone contacts
 
+**[Example](https://sornisith.github.io/example/import-api)**
+
 Reads a list that a user uploads or pastes, for example guests, products or students. It finds the columns by their titles, also in Khmer, and marks names that are there twice. No other libraries are needed.
 
 ## Configuration
