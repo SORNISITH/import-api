@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>import-api example</title>
+<style>
+body{margin:0;padding:1rem;font:16px/1.5 var(--nz-font,system-ui,sans-serif);background:var(--nz-bg,#f2f2f2);color:var(--nz-text,#222)}
+main{max-width:52rem;margin:auto;display:grid;gap:1rem}
+.bar{display:flex;justify-content:flex-end}
+.card{background:var(--nz-panel,#fff);border:var(--nz-border,1px solid #ccc);border-radius:var(--nz-round,0);padding:1rem;box-shadow:var(--nz-shadow,none)}
+button,input,select,textarea{font:inherit;padding:.4rem .6rem;border:1px solid var(--nz-line,#ccc);background:var(--nz-panel,#fff);color:var(--nz-text,#222);border-radius:var(--nz-round,0)}
+button{background:var(--nz-primary,#1f5fa8);color:var(--nz-on-primary,#fff);border-color:var(--nz-primary,#1f5fa8);cursor:pointer}
+textarea{width:100%;box-sizing:border-box;font-family:monospace}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.35rem .5rem;border-bottom:1px solid var(--nz-line,#ccc)}
+.muted{color:var(--nz-muted,#636363)}
+.error{color:var(--nz-bad,#c0392b)}
+.double{color:var(--nz-warn,#8a5a00)}
+</style>
+</head>
+<body>
+<main>
+<div class="bar">
+  <label>Theme <select onchange="location='/?theme='+this.value"><option value="">Default</option>{{range .Themes}}<option value="{{.Name}}" {{if eq .Name $.Theme.Name}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+</div>
+<h1>import-api</h1>
+<p class="muted">Reads Excel (.xlsx), CSV/TSV, copied cells or phone contacts (.vcf). Finds columns by their titles and marks names that appear twice.</p>
+<form class="card" onsubmit="event.preventDefault();read()">
+  <h2>Read a list</h2>
+  <p><input type="file" name="file" accept=".xlsx,.csv,.tsv,.txt,.vcf"></p>
+  <p><textarea name="text" rows="5">name,phone,email
+Sok Dara,012 345 678,sok@example.com
+Ann,011 222 333,ann@example.com
+sok  dara,010 000 000,dup@example.com</textarea></p>
+  <p><button>Read list</button> <span id="msg" class="muted"></span></p>
+</form>
+<div class="card">
+  <h2>Rows</h2>
+  <table>
+    <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Note</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+</main>
+<script>
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]) }
+async function read() {
+  const f = document.querySelector('form')
+  const fd = new FormData(f)
+  const res = await fetch('/read', {method:'POST', body:fd})
+  const out = await res.json()
+  const msg = document.getElementById('msg'), rows = document.getElementById('rows')
+  if (!res.ok) {
+    msg.textContent = out.error || 'Error'
+    msg.className = 'error'
+    rows.innerHTML = ''
+    return
+  }
+  msg.textContent = out.length + ' row(s) read.'
+  msg.className = 'muted'
+  rows.innerHTML = out.map(r => `<tr>
+    <td>${esc(r.Values.name)}</td><td>${esc(r.Values.phone)}</td><td>${esc(r.Values.email)}</td>
+    <td class="${r.Double ? 'double' : 'muted'}">${r.Double ? 'duplicate name' : ''}</td>
+  </tr>`).join('')
+}
+read()
+</script>
+</body>
+</html>
